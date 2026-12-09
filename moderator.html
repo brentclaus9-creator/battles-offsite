@@ -234,14 +234,12 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </div>
 
-<script src="config.js"></script>
 <script>
 (function(){
 "use strict";
-var CFG=window.APP_CONFIG||{};
-var SB_URL=String(CFG.url||"").trim().replace(/\/rest\/v1\/?$/,"").replace(/\/+$/,"");
-var SB_KEY=String(CFG.key||"").trim();
-var READY=/^https:\/\/\S+$/.test(SB_URL)&&SB_KEY.length>20;
+var SB_URL="https://gegsbsbkyxirtvvfqgyu.supabase.co";
+var SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdlZ3Nic2JreXhpcnR2dmZxZ3l1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MTk2NDQsImV4cCI6MjExMjM5NTY0NH0.D-Eosaa3clHF98A_Fyjw064T4X7H2nPyKeb3QttGPl4";
+var READY=true;
 var MOD_CODE="1234";
 var LS="mv_battles_mod";
 
@@ -290,7 +288,6 @@ function login(){
 }
 function start(){
   show("s-dash");
-  if(!READY){$("list").innerHTML='<div class="empty">Not connected: the file config.js is missing or empty.</div>';return}
   load();
   if(!st.timer)st.timer=setInterval(load,5000);
 }
