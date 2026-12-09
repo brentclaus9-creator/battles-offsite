@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Binge-worthy battles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Asap:wght@400;600;700&family=League+Gothic&display=swap" rel="stylesheet">
+<style>
+:root{--black:#000;--white:#fff;--card:#18181B;--line:#5A5A64;--muted:#D9D9DE;--label:#75778B;--red:#CD0400;--mint:#6BF0C8;--head:'League Gothic','Bebas Neue',Impact,'Arial Narrow',sans-serif;--body:Asap,system-ui,-apple-system,'Segoe UI',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:#000;color:#fff;font-family:var(--body);font-size:15px}
+button{font-family:inherit;cursor:pointer}
+.app{max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:48px}
+.screen{display:none}.screen.active{display:block}
+.pad{padding:20px 16px}
+.title{font-family:var(--head);text-transform:uppercase;letter-spacing:.5px;line-height:1.05;font-weight:400}
+.logo{font-family:var(--head);font-size:19px;letter-spacing:1.5px;text-transform:uppercase;line-height:1}
+.logo i{color:var(--red);font-style:normal}
+.kick{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--mint)}
+.lbl{font-size:11px;font-weight:600;color:var(--label);letter-spacing:.6px;text-transform:uppercase;margin-bottom:6px}
+.field{width:100%;padding:12px 14px;border-radius:10px;border:1.5px solid var(--line);background:#000;color:#fff;font-size:16px;font-family:inherit;outline:none}
+.field:focus{border-color:var(--red)}
+textarea.field{resize:none}
+.btn{display:block;width:100%;border:0;border-radius:10px;padding:14px 0;font-weight:700;font-size:15px;text-align:center;background:var(--red);color:#fff}
+.btn:disabled{background:var(--card);color:var(--label);border:1.5px solid var(--line);cursor:default}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--muted)}
+.btns{display:flex;gap:8px}.btns .btn{flex:1}.btns .btn.big{flex:2}
+.empty{color:var(--label);font-size:14px;padding:20px 0;text-align:center;line-height:1.6}
+.gap{height:12px}
+.bar-top{display:flex;justify-content:space-between;align-items:center}
+.chip2{border:1px solid var(--line);border-radius:20px;padding:6px 13px;font-size:12px;color:var(--muted);background:none;white-space:nowrap}
+.chip2.go{border-color:var(--mint);color:var(--mint)}
+.chip2.over{border-color:var(--red);color:var(--red)}
+
+/* hero */
+.hero{margin:26px 0 22px}
+.hero .title{font-size:52px;margin:8px 0 10px}
+.hero p{font-size:14px;color:var(--muted);line-height:1.6}
+
+/* program */
+.plan{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.clock{font-family:var(--head);font-size:28px;line-height:1;letter-spacing:.5px;color:var(--muted)}
+.clock.go{color:var(--mint)}.clock.over{color:var(--red)}
+.p4{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid #2a2a2e}
+.pl .p4:first-child{border-top:0}
+.pc{flex-shrink:0;width:34px;height:34px;border-radius:50%;border:2px solid var(--red);background:#000;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.p4.last .pc{border-color:var(--mint)}
+.p4.now .pc{background:var(--red)}
+.p4.now.last .pc{background:var(--mint);color:#000}
+.p4.done .pc{border-color:var(--mint);color:var(--mint)}
+.pt{font-size:11px;color:var(--red);font-weight:700;letter-spacing:.06em}
+.p4.last .pt{color:var(--mint)}
+.pn{font-family:var(--head);font-size:22px;text-transform:uppercase;line-height:1.05;letter-spacing:.3px}
+.pd{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+.p4.now{background:rgba(205,4,0,.1);margin:0 -8px;padding:10px 8px;border-radius:10px;border-top-color:transparent}
+.p4.done .pn,.p4.done .pd{opacity:.55}
+.pnote{font-size:12px;color:var(--label);line-height:1.5;margin:12px 0}
+
+/* list */
+.blist{display:flex;flex-direction:column;gap:10px}
+.bbtn{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:#fff;width:100%}
+.bbtn:active{border-color:var(--red)}
+.bh{display:flex;justify-content:space-between;align-items:center}
+.code{font-weight:700;font-size:13px;color:var(--red);letter-spacing:.06em}
+.stg{font-size:10.5px;color:var(--label);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.bbtn .title{font-size:30px}
+.own{font-size:13px;color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:10.5px;border:1px solid var(--line);color:var(--label);border-radius:20px;padding:2px 9px;white-space:nowrap}
+.chip.on{border-color:var(--mint);color:var(--mint)}
+
+/* work screen */
+.swap{background:none;border:0;color:var(--label);font-size:12px;text-decoration:underline}
+.bcard{background:var(--card);border:1px solid var(--red);border-radius:14px;padding:14px 16px;margin-top:16px}
+.bcard .title{font-size:42px;margin:4px 0 2px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.sth{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.sn{flex-shrink:0;width:30px;height:30px;border-radius:50%;border:2px solid var(--red);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.step.last .sn{border-color:var(--mint)}
+.stx{flex:1;min-width:0}
+.stt{font-family:var(--head);font-size:25px;text-transform:uppercase;line-height:1.05}
+.std{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:3px}
+.sth .chip{flex-shrink:0}
+.cur{margin-bottom:12px}
+.cur .cl{font-size:10px;color:var(--label);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;font-weight:600}
+.cur img,.cur video,.pv img,.pv video{width:100%;max-height:340px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#000;display:block}
+.dz{position:relative;border:2px dashed var(--line);border-radius:12px;padding:26px 16px;text-align:center;background:#000;margin-bottom:12px}
+.dz input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.dz .big{font-size:30px;margin-bottom:6px}
+.dz b{display:block;font-size:14px}
+.dz span{font-size:12px;color:var(--label)}
+.pv{display:none;margin-bottom:12px}
+.fs{font-size:12px;color:var(--label);margin-top:6px;text-align:center}
+.upg{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:12px;display:none}
+.upg i{display:block;height:100%;width:0;background:var(--mint);transition:width .2s}
+.tip{background:#000;border-left:3px solid var(--mint);border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.55;color:var(--muted);margin-bottom:12px}
+.tip b{color:#fff}
+
+/* sheets */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;z-index:50}
+.overlay.open{display:flex}
+.sheet{background:var(--card);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:14px 20px calc(24px + env(safe-area-inset-bottom));width:100%;max-width:480px;margin:auto auto 0;max-height:94vh;overflow-y:auto}
+.handle{width:40px;height:4px;background:var(--line);border-radius:2px;margin:0 auto 16px}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sh .title{font-size:28px}
+.x{border:1px solid var(--line);background:none;color:var(--muted);border-radius:50%;width:30px;height:30px;font-size:14px}
+.cfb{background:#000;border-left:3px solid var(--red);border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.cfb .title{font-size:34px}
+.note{border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;line-height:1.5;background:#000;border:1px solid var(--red);color:#fff;display:none}
+
+#toasts{position:fixed;left:0;right:0;bottom:22px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:99;pointer-events:none;padding:0 16px}
+.toast{background:#fff;color:#000;border-radius:30px;padding:11px 18px;font-weight:700;font-size:13.5px;box-shadow:0 6px 24px rgba(0,0,0,.5);max-width:100%;text-align:center}
+.toast.error{background:var(--red);color:#fff}
+.toast.info{background:var(--card);color:#fff;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="app">
+<div id="toasts"></div>
+
+<!-- Battle overview -->
+<section id="s-list" class="screen active">
+  <div class="pad">
+    <div class="bar-top">
+      <div class="logo">Mobile<i>·</i>Vikings</div>
+      <button class="chip2 pbtn" data-act="program">🗓 Program</button>
+    </div>
+    <div class="hero">
+      <div class="kick">Christmas offsite · break-out</div>
+      <div class="title">Binge-worthy<br>battles</div>
+      <p>If your battle were a binge-worthy icon, who would it be? Pick your battle, turn it into a series poster and pitch it in a short film.</p>
+    </div>
+    <div class="lbl">Choose your battle</div>
+    <div id="blist" class="blist"><div class="empty">Loading…</div></div>
+  </div>
+</section>
+
+<!-- Work screen -->
+<section id="s-work" class="screen">
+  <div class="pad">
+    <div class="bar-top">
+      <div class="logo">Mobile<i>·</i>Vikings</div>
+      <button class="chip2 pbtn" data-act="program">🗓 Program</button>
+    </div>
+    <div class="bcard">
+      <div id="w-code" class="code"></div>
+      <div id="w-name" class="title"></div>
+      <div id="w-own" class="own"></div>
+    </div>
+    <div style="text-align:center;margin:10px 0 18px"><button class="swap" data-act="swap">Wrong battle? Switch</button></div>
+
+    <div class="step">
+      <div class="sth"><div class="sn">2</div><div class="stx"><div class="stt">Cast your icon</div><div class="std">Which character embodies your battle, and why?</div></div><span id="c-icon" class="chip">To do</span></div>
+      <div class="lbl">Binge-worthy icon</div>
+      <input id="f-icon" class="field" type="text" maxlength="60" placeholder="e.g. Sherlock Holmes" autocomplete="off">
+      <div class="gap"></div>
+      <div class="lbl">Why does he or she fit your battle?</div>
+      <textarea id="f-why" class="field" rows="3" maxlength="400" placeholder="A few sentences is enough"></textarea>
+      <div class="gap"></div>
+      <div class="lbl">Tagline for the poster (optional)</div>
+      <input id="f-tag" class="field" type="text" maxlength="80" placeholder="e.g. Every customer deserves a happy ending" autocomplete="off">
+      <div class="gap"></div>
+      <button id="b-icon" class="btn" data-act="saveicon">Save</button>
+    </div>
+
+    <div class="step">
+      <div class="sth"><div class="sn">3</div><div class="stx"><div class="stt">Make the poster</div><div class="std">Use your favorite AI tool to create a series poster: your icon, the battle and a tagline. Upload it here.</div></div><span id="c-poster" class="chip">To do</span></div>
+      <div id="p-cur" class="cur"></div>
+      <div id="p-dz" class="dz"><div class="big">🖼️</div><b>Pick the poster from your gallery</b><span>PNG or JPG, preferably portrait</span><input id="p-file" type="file" accept="image/*"></div>
+      <div id="p-pv" class="pv"></div>
+      <div id="p-upg" class="upg"><i></i></div>
+      <div class="btns"><button id="p-again" class="btn ghost" data-act="again" data-k="p" style="display:none">Other</button><button id="p-send" class="btn" data-act="send" data-k="p" disabled>Submit poster →</button></div>
+    </div>
+
+    <div class="step last">
+      <div class="sth"><div class="sn">4</div><div class="stx"><div class="stt">Shoot &amp; share</div><div class="std">Film your pitch for your icon and your battle, and upload the film here.</div></div><span id="c-pitch" class="chip">To do</span></div>
+      <div class="tip"><b>For a smooth upload:</b> film in landscape, maximum 45 seconds, in 720p or 1080p (not 4K). Stay on this page until the bar is full.</div>
+      <div id="v-cur" class="cur"></div>
+      <div id="v-dz" class="dz"><div class="big">🎬</div><b>Pick the film or record it now</b><span>Landscape · max 45 seconds</span><input id="v-file" type="file" accept="video/*"></div>
+      <div id="v-pv" class="pv"></div>
+      <div id="v-upg" class="upg"><i></i></div>
+      <div class="btns"><button id="v-again" class="btn ghost" data-act="again" data-k="v" style="display:none">Other</button><button id="v-send" class="btn" data-act="send" data-k="v" disabled>Submit pitch →</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- Program sheet -->
+<div id="pg" class="overlay">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="sh"><div class="title">Program</div><button class="x" data-act="pgclose" aria-label="Close">✕</button></div>
+    <div id="plan-sheet" class="plan"></div>
+    <div class="pnote">The facilitator starts the clock at the beginning of the break-out.</div>
+    <button class="btn ghost" data-act="pgclose">Close</button>
+  </div>
+</div>
+
+<!-- Confirm sheet -->
+<div id="cf" class="overlay">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="sh"><div class="title">Your battle?</div><button class="x" data-act="cfno" aria-label="Close">✕</button></div>
+    <div class="cfb"><div id="cf-code" class="code"></div><div id="cf-name" class="title"></div><div id="cf-own" class="own"></div></div>
+    <div id="cf-warn" class="note"></div>
+    <div class="btns"><button class="btn ghost" data-act="cfno">Back</button><button class="btn big" data-act="cfgo">Yes, this is our battle →</button></div>
+  </div>
+</div>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function(){
+"use strict";
+var CFG=window.APP_CONFIG||{};
+var SB_URL=String(CFG.url||"").trim().replace(/\/rest\/v1\/?$/,"").replace(/\/+$/,"");
+var SB_KEY=String(CFG.key||"").trim();
+var READY=/^https:\/\/\S+$/.test(SB_URL)&&SB_KEY.length>20;
+var BUCKET="battles";
+var LS="mv_battles_v1";
+var MAX_VIDEO_MB=45,MAX_IMG_MB=40;
+
+var PROG=[
+{t:"0' – 5'",n:"Meet your battle",d:"The battle lead explains what it fights for.",a:0,b:5},
+{t:"5' – 15'",n:"Cast your icon",d:"Which character embodies this battle, and why?",a:5,b:15},
+{t:"15' – 25'",n:"Make the poster",d:"AI image tool: your icon, the battle and a tagline.",a:15,b:25},
+{t:"25' – 30'",n:"Shoot & share",d:"Film your pitch and upload the poster and film here.",a:25,b:30}
+];
+var LABEL={p:"Submit poster →",v:"Submit pitch →"};
+
+var st={battles:[],start:null,code:"",pick:"",entered:false,loaded:false,shown:{p:"",v:""},up:{p:{f:null,busy:false},v:{f:null,busy:false}},last:""};
+var $=function(id){return document.getElementById(id)};
+var enc=encodeURIComponent;
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]})}
+function pad(n){return n<10?"0"+n:""+n}
+function toast(msg,type){
+  var el=document.createElement("div");el.className="toast "+(type||"success");el.textContent=msg;
+  $("toasts").appendChild(el);setTimeout(function(){el.remove()},4000);
+}
+function show(id){
+  var s=document.querySelectorAll(".screen");
+  for(var i=0;i<s.length;i++)s[i].classList.remove("active");
+  $(id).classList.add("active");window.scrollTo(0,0);
+}
+function extOf(f,def){
+  var e=(f.name&&f.name.indexOf(".")>-1?f.name.split(".").pop():"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  return e||def;
+}
+function isVideo(f){return /^video\//.test(f.type)||/\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name||"")}
+function isImage(f){return /^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif|gif)$/i.test(f.name||"")}
+
+/* ---------- Supabase ---------- */
+function api(path,opt){
+  opt=opt||{};
+  var h={apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"};
+  if(opt.prefer)h.Prefer=opt.prefer;
+  return fetch(SB_URL+"/rest/v1/"+path,{method:opt.method||"GET",headers:h,body:opt.body}).then(function(r){
+    return r.text().then(function(t){
+      if(!r.ok)throw new Error(t||("HTTP "+r.status));
+      return t?JSON.parse(t):null;
+    });
+  });
+}
+function uploadOnce(path,blob,type,onProg){
+  return new Promise(function(res,rej){
+    var x=new XMLHttpRequest();
+    x.open("POST",SB_URL+"/storage/v1/object/"+BUCKET+"/"+path);
+    x.setRequestHeader("apikey",SB_KEY);
+    x.setRequestHeader("Authorization","Bearer "+SB_KEY);
+    x.setRequestHeader("Content-Type",type||"application/octet-stream");
+    x.upload.onprogress=function(e){if(e.lengthComputable&&onProg)onProg(e.loaded/e.total)};
+    x.onload=function(){
+      if(x.status>=200&&x.status<300)res(SB_URL+"/storage/v1/object/public/"+BUCKET+"/"+path);
+      else rej(new Error("HTTP "+x.status+" "+x.responseText));
+    };
+    x.onerror=function(){rej(new Error("Network error"))};
+    x.send(blob);
+  });
+}
+function uploadRetry(base,ext,blob,type,onProg,tries){
+  tries=tries||0;
+  var path=base+(tries?"-r"+tries:"")+"."+ext;
+  return uploadOnce(path,blob,type,onProg).catch(function(err){
+    var m=String(err&&err.message||err);
+    if(tries<2&&/Network error|HTTP 5/i.test(m)){
+      return new Promise(function(r){setTimeout(r,1500)}).then(function(){return uploadRetry(base,ext,blob,type,onProg,tries+1)});
+    }
+    throw err;
+  });
+}
+
+/* ---------- session ---------- */
+function saveSess(){try{localStorage.setItem(LS,JSON.stringify({code:st.code}))}catch(e){}}
+function loadSess(){try{var s=localStorage.getItem(LS);return s?JSON.parse(s):null}catch(e){return null}}
+function clearSess(){try{localStorage.removeItem(LS)}catch(e){}}
+
+/* ---------- data ---------- */
+function getB(code){for(var i=0;i<st.battles.length;i++)if(st.battles[i].code===code)return st.battles[i];return null}
+function cur(){return getB(st.code)}
+function load(){
+  return Promise.all([api("battles?select=*&order=nr.asc"),api("app_state?select=key,value")]).then(function(r){
+    st.battles=r[0]||[];
+    var n=NaN;(r[1]||[]).forEach(function(x){if(x.key==="breakout_start")n=parseInt(x.value,10)});
+    st.start=isNaN(n)?null:n;
+    st.loaded=true;
+    renderList();if(st.entered)renderWork();tickPlan();
+  }).catch(function(){
+    if(!st.loaded)$("blist").innerHTML='<div class="empty">Loading failed. Check your connection and refresh the page.</div>';
+  });
+}
+
+/* ---------- program ---------- */
+function elapsed(){return st.start!=null?Math.max(0,(Date.now()-st.start)/60000):null}
+function planHTML(){
+  var el=elapsed(),started=el!=null;
+  var clock="Starts soon",cls="";
+  if(started){
+    if(el<30){var rem=Math.ceil((30-el)*60);clock=pad(Math.floor(rem/60))+":"+pad(rem%60)+" left";cls=" go"}
+    else{clock="Time's up";cls=" over"}
+  }
+  var now=-1;
+  if(started){for(var i=0;i<PROG.length;i++){if(el>=PROG[i].a&&el<PROG[i].b)now=i}}
+  var h='<div class="ph"><div class="lbl" style="margin:0">Program · 30 minutes</div><div class="clock'+cls+'">'+clock+'</div></div><div class="pl">';
+  PROG.forEach(function(p,i){
+    var done=started&&el>=p.b,last=i===PROG.length-1;
+    h+='<div class="p4'+(last?" last":"")+(now===i?" now":"")+(done?" done":"")+'"><div class="pc">'+(done?"✓":(i+1))+'</div><div><div class="pt">'+esc(p.t)+'</div><div class="pn">'+esc(p.n)+'</div><div class="pd">'+esc(p.d)+'</div></div></div>';
+  });
+  return h+'</div>';
+}
+function tickPlan(){
+  var h=planHTML();
+  if(h!==st.last){st.last=h;$("plan-sheet").innerHTML=h}
+  var el=elapsed(),t="🗓 Program",c="";
+  if(el!=null){
+    if(el<30){var rem=Math.ceil((30-el)*60);t="🗓 "+pad(Math.floor(rem/60))+":"+pad(rem%60)+" left";c=" go"}
+    else{t="🗓 Time's up";c=" over"}
+  }
+  var bs=document.querySelectorAll(".pbtn");
+  for(var i=0;i<bs.length;i++){bs[i].textContent=t;bs[i].className="chip2 pbtn"+c}
+}
+
+/* ---------- overview ---------- */
+function chip(l,on){return '<span class="chip'+(on?" on":"")+'">'+(on?"✓ ":"")+l+'</span>'}
+function renderList(){
+  if(!st.battles.length){$("blist").innerHTML='<div class="empty">There are no battles yet. Ask the organizer.</div>';return}
+  $("blist").innerHTML=st.battles.map(function(b){
+    return '<button class="bbtn" data-act="pick" data-code="'+esc(b.code)+'"><span class="bh"><span class="code">'+esc(b.code)+'</span><span class="stg">'+esc(b.stage)+'</span></span>'
+      +'<span class="title">'+esc(b.name)+'</span><span class="own">Battle lead: '+esc(b.owner)+'</span>'
+      +'<span class="chips">'+chip("Icon",!!b.icon)+chip("Poster",!!b.poster_url)+chip("Pitch",!!b.pitch_url)+'</span></button>';
+  }).join("");
+}
+function openConfirm(code){
+  var b=getB(code);if(!b)return;
+  st.pick=code;
+  $("cf-code").textContent=b.code+" · "+b.stage;
+  $("cf-name").textContent=b.name;
+  $("cf-own").textContent="Battle lead: "+b.owner;
+  var have=[];if(b.icon)have.push("an icon");if(b.poster_url)have.push("a poster");if(b.pitch_url)have.push("a pitch");
+  var w=$("cf-warn");
+  if(have.length){w.textContent="Heads-up: this battle already has "+have.join(", ")+" filled in. If you save or upload anything here, you will replace it. Prefer another battle? Go back.";w.style.display="block"}
+  else w.style.display="none";
+  $("cf").classList.add("open");
+}
+function closeConfirm(){$("cf").classList.remove("open")}
+function join(){
+  var code=st.pick;if(!code)return;
+  st.code=code;saveSess();closeConfirm();
+  api("battles?code=eq."+enc(code)+"&joined_at=is.null",{method:"PATCH",prefer:"return=minimal",body:JSON.stringify({joined_at:new Date().toISOString()})}).catch(function(){});
+  enterWork();
+}
+
+/* ---------- work screen ---------- */
+function setChip(id,on){var el=$(id);el.className="chip"+(on?" on":"");el.textContent=on?"✓ Done":"To do"}
+function enterWork(){
+  var b=cur();if(!b)return;
+  st.entered=true;st.shown={p:"",v:""};
+  show("s-work");
+  $("f-icon").value=b.icon||"";$("f-why").value=b.why||"";$("f-tag").value=b.tagline||"";
+  renderWork();tickPlan();
+}
+function showCur(k,url,html){
+  if(st.shown[k]===url)return;
+  st.shown[k]=url;$(k+"-cur").innerHTML=url?html:"";
+}
+function fillIfEmpty(id,val){
+  var el=$(id);
+  if(val&&!el.value&&document.activeElement!==el)el.value=val;
+}
+function renderWork(){
+  var b=cur();if(!b)return;
+  $("w-code").textContent=b.code+" · "+b.stage;
+  $("w-name").textContent=b.name;
+  $("w-own").textContent="Battle lead: "+b.owner;
+  setChip("c-icon",!!b.icon);setChip("c-poster",!!b.poster_url);setChip("c-pitch",!!b.pitch_url);
+  fillIfEmpty("f-icon",b.icon);fillIfEmpty("f-why",b.why);fillIfEmpty("f-tag",b.tagline);
+  showCur("p",b.poster_url||"",'<div class="cl">Current poster (a new upload replaces it)</div><img src="'+esc(b.poster_url||"")+'" alt="poster">');
+  showCur("v",b.pitch_url||"",'<div class="cl">Current pitch (a new upload replaces it)</div><video src="'+esc(b.pitch_url||"")+'" controls playsinline preload="metadata"></video>');
+}
+function saveIcon(){
+  var b=cur();if(!b)return;
+  var icon=$("f-icon").value.trim();
+  if(icon.length<2){toast("Fill in your icon first.","error");return}
+  var body={icon:icon,why:$("f-why").value.trim()||null,tagline:$("f-tag").value.trim()||null};
+  var btn=$("b-icon");btn.disabled=true;btn.textContent="Saving…";
+  api("battles?code=eq."+enc(b.code),{method:"PATCH",prefer:"return=minimal",body:JSON.stringify(body)})
+  .then(function(){b.icon=body.icon;b.why=body.why;b.tagline=body.tagline;toast("Saved ✓");renderWork();renderList()})
+  .catch(function(){toast("Saving failed. Please try again.","error")})
+  .then(function(){btn.disabled=false;btn.textContent="Save"});
+}
+
+/* ---------- uploads ---------- */
+function setSend(k,txt,dis){$(k+"-send").textContent=txt;$(k+"-send").disabled=dis}
+function clearFile(k){
+  var u=st.up[k];
+  if(u.f&&u.f.url)URL.revokeObjectURL(u.f.url);
+  u.f=null;$(k+"-file").value="";
+  $(k+"-pv").style.display="none";$(k+"-pv").innerHTML="";
+  $(k+"-dz").style.display="block";$(k+"-again").style.display="none";
+  $(k+"-upg").style.display="none";
+  setSend(k,LABEL[k],true);
+}
+function onFile(k,e){
+  var f=e.target.files&&e.target.files[0];if(!f)return;
+  var isV=k==="v";
+  if(isV&&!isVideo(f)){toast("Please pick a video.","error");e.target.value="";return}
+  if(!isV&&!isImage(f)){toast("Please pick an image.","error");e.target.value="";return}
+  var mb=f.size/1048576,max=isV?MAX_VIDEO_MB:MAX_IMG_MB;
+  if(mb>max){
+    toast("File too large ("+mb.toFixed(0)+" MB, max "+max+" MB). "+(isV?"Film a shorter clip (max 45 seconds) or use 720p.":"Pick a smaller image."),"error");
+    e.target.value="";return;
+  }
+  var u=st.up[k];
+  if(u.f&&u.f.url)URL.revokeObjectURL(u.f.url);
+  var url=URL.createObjectURL(f);
+  u.f={file:f,url:url};
+  $(k+"-pv").innerHTML=(isV?'<video src="'+url+'" controls playsinline muted></video>':'<img src="'+url+'" alt="preview">')+'<div class="fs">'+mb.toFixed(1)+' MB</div>';
+  $(k+"-pv").style.display="block";$(k+"-dz").style.display="none";
+  $(k+"-again").style.display="block";setSend(k,LABEL[k],false);
+}
+function compress(file){
+  return new Promise(function(res){
+    var u=URL.createObjectURL(file),img=new Image();
+    var fb=function(){URL.revokeObjectURL(u);res({blob:file,type:file.type||"image/jpeg",ext:extOf(file,"jpg")})};
+    img.onload=function(){
+      try{
+        var s=Math.min(1,1800/Math.max(img.width,img.height)),c=document.createElement("canvas");
+        c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+        var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+        c.toBlob(function(b){URL.revokeObjectURL(u);res(b?{blob:b,type:"image/jpeg",ext:"jpg"}:{blob:file,type:file.type||"image/jpeg",ext:extOf(file,"jpg")})},"image/jpeg",0.86);
+      }catch(e){fb()}
+    };
+    img.onerror=fb;
+    img.src=u;
+  });
+}
+function send(k){
+  var u=st.up[k],b=cur();
+  if(!u.f||!b||u.busy)return;
+  u.busy=true;
+  toast("Stay on this page until the upload has finished.","info");
+  setSend(k,"Uploading… 0%",true);
+  $(k+"-upg").style.display="block";$(k+"-upg").firstChild.style.width="0";
+  var isV=k==="v",code=b.code,f=u.f.file;
+  var prep=isV?Promise.resolve({blob:f,type:f.type||"video/mp4",ext:extOf(f,"mp4")}):compress(f);
+  prep.then(function(p){
+    var base=(isV?"pitches/":"posters/")+code+"-"+Date.now();
+    return uploadRetry(base,p.ext,p.blob,p.type,function(x){
+      var pc=Math.round(x*100);setSend(k,"Uploading… "+pc+"%",true);$(k+"-upg").firstChild.style.width=pc+"%";
+    });
+  }).then(function(url){
+    var body={};
+    body[isV?"pitch_url":"poster_url"]=url;
+    body[isV?"pitch_at":"poster_at"]=new Date().toISOString();
+    return api("battles?code=eq."+enc(code),{method:"PATCH",prefer:"return=minimal",body:JSON.stringify(body)}).then(function(){return body});
+  }).then(function(body){
+    for(var key in body)b[key]=body[key];
+    u.busy=false;clearFile(k);st.shown[k]="";renderWork();renderList();
+    toast(isV?"Pitch submitted! 🎬":"Poster submitted! 🖼️");
+  }).catch(function(err){
+    u.busy=false;setSend(k,LABEL[k],false);$(k+"-upg").style.display="none";
+    var m=String(err&&err.message||err);
+    toast(/413|exceed|too large/i.test(m)?"File too large for storage.":"Upload failed. Please try again.","error");
+  });
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click",function(e){
+  var el=e.target.closest("[data-act]");if(!el)return;
+  var a=el.getAttribute("data-act");
+  if(a==="pick")openConfirm(el.getAttribute("data-code"));
+  else if(a==="cfno")closeConfirm();
+  else if(a==="cfgo")join();
+  else if(a==="program"){tickPlan();$("pg").classList.add("open")}
+  else if(a==="pgclose")$("pg").classList.remove("open");
+  else if(a==="saveicon")saveIcon();
+  else if(a==="send")send(el.getAttribute("data-k"));
+  else if(a==="again")clearFile(el.getAttribute("data-k"));
+  else if(a==="swap"){
+    if(st.up.p.busy||st.up.v.busy){toast("Please wait until the upload has finished.","error");return}
+    if(confirm("Switch battle? You will go back to the overview.")){
+      clearSess();st.code="";st.entered=false;show("s-list");
+    }
+  }
+});
+$("cf").addEventListener("click",function(e){if(e.target===this)closeConfirm()});
+$("pg").addEventListener("click",function(e){if(e.target===this)this.classList.remove("open")});
+$("p-file").addEventListener("change",function(e){onFile("p",e)});
+$("v-file").addEventListener("change",function(e){onFile("v",e)});
+window.addEventListener("beforeunload",function(e){
+  if(st.up.p.busy||st.up.v.busy){e.preventDefault();e.returnValue=""}
+});
+
+/* ---------- start ---------- */
+tickPlan();
+if(!READY){
+  $("blist").innerHTML='<div class="empty">This app is not connected to the database yet. The file config.js is missing or empty.</div>';
+}else{
+  load().then(function(){
+    var s=loadSess();
+    if(s&&s.code&&getB(s.code)){st.code=s.code;enterWork()}
+    else if(s&&s.code){clearSess()}
+  });
+  setInterval(load,8000);
+}
+setInterval(tickPlan,1000);
+})();
+</script>
+</body>
+</html>
