@@ -89,15 +89,16 @@ button{font-family:inherit;cursor:pointer}
 .est{font-size:13px;color:var(--muted);text-align:center;margin-bottom:12px}
 .tip{font-size:12px;color:var(--label);line-height:1.6;margin-top:14px}
 
-/* film player */
-#pl{position:fixed;inset:0;background:#000;z-index:100;display:none;overflow:hidden;cursor:none}
-#pl.on{display:block}
-#pl.ctl{cursor:default}
-#stage{position:absolute;inset:0}
+/* film player + results presentation */
+#pl,#rs{position:fixed;inset:0;background:#000;z-index:100;display:none;overflow:hidden;cursor:none}
+#pl.on,#rs.on{display:block}
+#pl.ctl,#rs.ctl{cursor:default}
+#stage,#rstage{position:absolute;inset:0}
 #pg{position:absolute;top:0;left:0;height:4px;background:var(--red);width:0;z-index:6;transition:width .1s linear}
-#cb{position:absolute;top:0;right:0;display:flex;gap:8px;padding:16px;opacity:0;transition:opacity .3s;z-index:7}
-#pl.ctl #cb{opacity:1}
+#cb,#rcb{position:absolute;top:0;right:0;display:flex;gap:8px;padding:16px;opacity:0;transition:opacity .3s;z-index:7}
+#pl.ctl #cb,#rs.ctl #rcb{opacity:1}
 .cbn{background:rgba(24,24,27,.85);border:1px solid var(--line);color:#fff;border-radius:50%;width:44px;height:44px;font-size:18px}
+.rhint{position:absolute;left:0;right:0;bottom:2.5vh;text-align:center;font-size:12px;color:var(--label);letter-spacing:.08em;text-transform:uppercase;z-index:5;pointer-events:none}
 .scene{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;animation:fi .6s ease both}
 @keyframes fi{from{opacity:0}to{opacity:1}}
 .bgimg{position:absolute;top:-5%;left:-5%;width:110%;height:110%;object-fit:cover;filter:blur(40px) brightness(.38)}
@@ -119,6 +120,10 @@ button{font-family:inherit;cursor:pointer}
 .ptx{max-width:40vw;display:flex;flex-direction:column;gap:2.2vh}
 .ptx .big{font-size:clamp(40px,7vw,110px)}
 .tg{font-size:clamp(18px,2.6vw,40px);color:#fff;font-style:italic;line-height:1.3}
+.sumw{display:flex;flex-direction:column;gap:3vh;align-items:center}
+.srow{display:flex;flex-direction:column;gap:.5vh;align-items:center}
+.cf{position:absolute;top:-20px;width:10px;height:16px;animation:fall linear forwards;z-index:3}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 #endbox{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;padding:6vh 20px;z-index:8;background:linear-gradient(transparent 55%,rgba(0,0,0,.85))}
 #endbox.on{display:flex}
 #endbox .in{display:flex;flex-direction:column;gap:10px;width:100%;max-width:360px;text-align:center}
@@ -182,6 +187,11 @@ button{font-family:inherit;cursor:pointer}
       <button class="btn" data-act="filmsetup">🎬 Create &amp; play film</button>
     </div>
 
+    <div class="card tm">
+      <div class="lbl">Voting</div>
+      <div id="vbody"></div>
+    </div>
+
     <div class="lbl">Where is each team?</div>
     <div id="list"><div class="empty">Loading…</div></div>
   </div>
@@ -232,6 +242,18 @@ button{font-family:inherit;cursor:pointer}
     <button class="btn ghost" data-act="fstop">Close</button>
   </div></div>
 </div>
+
+<!-- Results presentation -->
+<div id="rs">
+  <div id="rcb">
+    <button class="cbn" data-act="rprev" aria-label="Previous">⏮</button>
+    <button class="cbn" data-act="rnext" aria-label="Next">⏭</button>
+    <button class="cbn" data-act="rfs" aria-label="Fullscreen">⛶</button>
+    <button class="cbn" data-act="rclose" aria-label="Close">✕</button>
+  </div>
+  <div id="rstage"></div>
+  <div class="rhint">Click or press → to continue</div>
+</div>
 </div>
 
 <script>
@@ -249,9 +271,16 @@ var PROG=[
 {n:"Make the poster",a:15,b:25},
 {n:"Shoot & share",a:25,b:30}
 ];
+var CATS=[
+{id:"poster",title:"Best poster",hint:"Which poster would you binge-watch first?"},
+{id:"pitch",title:"Best pitch",hint:"Which pitch convinced you the most?"},
+{id:"hoekske",title:"Most hoekske af",hint:"The most off-the-wall battle of them all."}
+];
 
-var st={battles:[],start:null,open:"",hash:"",timerState:"",timer:null};
+var st={battles:[],votes:[],start:null,open:"",hash:"",timerState:"",run:false,timer:null,
+  vote:{phase:"idle",cat:0,endsAt:0,dur:45},vsig:""};
 var F={sc:[],i:0,el:0,paused:false,timer:null,opt:null,vid:null,started:false,skipped:0,ctlT:null,warm:[]};
+var R={sl:[],i:0,ctlT:null};
 var $=function(id){return document.getElementById(id)};
 var enc=encodeURIComponent;
 
@@ -288,27 +317,47 @@ function login(){
 }
 function start(){
   show("s-dash");
-  load();
-  if(!st.timer)st.timer=setInterval(load,5000);
+  if(st.run)return;
+  st.run=true;loop();
+}
+function loop(){
+  if(!st.run)return;
+  load().then(function(){
+    if(st.run)st.timer=setTimeout(loop,st.vote.phase==="open"?2500:5000);
+  });
 }
 function logout(){
   try{localStorage.removeItem(LS)}catch(e){}
-  clearInterval(st.timer);st.timer=null;$("code").value="";show("s-login");
+  st.run=false;clearTimeout(st.timer);$("code").value="";show("s-login");
 }
 
 /* ---------- data ---------- */
 function getB(code){for(var i=0;i<st.battles.length;i++)if(st.battles[i].code===code)return st.battles[i];return null}
+function parseVote(raw){
+  try{var o=JSON.parse(raw);if(o&&o.phase)return o}catch(e){}
+  return {phase:"idle",cat:0,endsAt:0,dur:45};
+}
 function load(){
-  Promise.all([api("battles?select=*&order=nr.asc"),api("app_state?select=key,value")]).then(function(r){
+  return Promise.all([
+    api("battles?select=*&order=nr.asc"),
+    api("app_state?select=key,value"),
+    api("votes?select=category,voter,choice").catch(function(){return []})
+  ]).then(function(r){
     var bs=r[0]||[];
-    var n=NaN;(r[1]||[]).forEach(function(x){if(x.key==="breakout_start")n=parseInt(x.value,10)});
-    var sv=isNaN(n)?null:n;
+    var n=NaN,vs="";
+    (r[1]||[]).forEach(function(x){
+      if(x.key==="breakout_start")n=parseInt(x.value,10);
+      if(x.key==="voting")vs=x.value||"";
+    });
+    st.start=isNaN(n)?null:n;
+    st.vote=parseVote(vs);
+    st.votes=r[2]||[];
     var h=JSON.stringify(bs);
     var changed=h!==st.hash;
     st.battles=bs;st.hash=h;
-    st.start=sv;
     renderTimerBtns();tickTimer();
     if(changed)render();
+    renderVoteCard();
   }).catch(function(){toast("Loading failed. Check your connection.","error")});
 }
 function where(b){
@@ -318,11 +367,12 @@ function where(b){
   if(b.joined_at)return {t:"Step 2 · Cast your icon",c:"busy"};
   return {t:"Not picked yet",c:"idle"};
 }
+function joined(b){return !!(b.joined_at||b.icon||b.poster_url||b.pitch_url)}
 
 /* ---------- render ---------- */
 function render(){
   var bs=st.battles,j=0,ic=0,po=0,pi=0;
-  bs.forEach(function(b){if(b.joined_at||b.icon||b.poster_url||b.pitch_url)j++;if(b.icon)ic++;if(b.poster_url)po++;if(b.pitch_url)pi++});
+  bs.forEach(function(b){if(joined(b))j++;if(b.icon)ic++;if(b.poster_url)po++;if(b.pitch_url)pi++});
   $("sum").textContent=bs.length+" battles · "+pi+" pitches done";
   $("stats").innerHTML=[["Joined",j],["Icons",ic],["Posters",po],["Pitches",pi]].map(function(x){
     return '<div class="s4"><b>'+x[1]+'/'+bs.length+'</b><span>'+x[0]+'</span></div>';
@@ -332,7 +382,7 @@ function render(){
   if(!bs.length){$("list").innerHTML='<div class="empty">No battles found. Run the SQL script in Supabase.</div>';return}
   $("list").innerHTML=bs.map(function(b){
     var w=where(b);
-    var pips=[b.joined_at||b.icon||b.poster_url||b.pitch_url,b.icon,b.poster_url,b.pitch_url].map(function(x){return '<div class="pip'+(x?" on":"")+'"></div>'}).join("");
+    var pips=[joined(b),b.icon,b.poster_url,b.pitch_url].map(function(x){return '<div class="pip'+(x?" on":"")+'"></div>'}).join("");
     return '<button class="mb '+w.c+'" data-act="open" data-code="'+esc(b.code)+'">'
       +'<div class="tx"><div class="code">'+esc(b.code)+' · '+esc(b.stage)+'</div><div class="title">'+esc(b.name)+'</div><div class="own">Battle lead: '+esc(b.owner)+'</div>'
       +'<div class="where">'+w.t+'</div><div class="pips">'+pips+'</div>'
@@ -383,9 +433,9 @@ function openB(code){
     +(b.why?'<div class="ib"><div class="lbl">Why</div><div class="v">'+esc(b.why)+'</div></div>':"")
     +(b.tagline?'<div class="ib"><div class="lbl">Tagline</div><div class="v">'+esc(b.tagline)+'</div></div>':"")
     +'<div class="lbl" style="margin-top:12px">Poster</div><div class="media">'+poster+'</div>'
-    +(b.poster_url?'<button id="hp" class="btn ghost sm" data-act="hidep">'+(b.hide_poster?"✓ Include poster in film":"🚫 Exclude poster from film")+'</button>':"")
+    +(b.poster_url?'<button id="hp" class="btn ghost sm" data-act="hidep">'+(b.hide_poster?"✓ Include poster in film and voting":"🚫 Exclude poster from film and voting")+'</button>':"")
     +'<div class="lbl" style="margin-top:14px">Pitch</div><div class="media">'+pitch+'</div>'
-    +(b.pitch_url?'<button id="hv" class="btn ghost sm" data-act="hidev">'+(b.hide_pitch?"✓ Include pitch in film":"🚫 Exclude pitch from film")+'</button>':"");
+    +(b.pitch_url?'<button id="hv" class="btn ghost sm" data-act="hidev">'+(b.hide_pitch?"✓ Include pitch in film and voting":"🚫 Exclude pitch from film and voting")+'</button>':"");
   $("ov").classList.add("open");
 }
 function closeB(){
@@ -400,10 +450,191 @@ function toggleHide(kind){
   .then(function(){
     b[col]=nv;
     var btn=$(kind==="p"?"hp":"hv");
-    if(btn)btn.textContent=kind==="p"?(nv?"✓ Include poster in film":"🚫 Exclude poster from film"):(nv?"✓ Include pitch in film":"🚫 Exclude pitch from film");
-    toast(nv?"Excluded from the film":"Included in the film","info");
+    if(btn)btn.textContent=kind==="p"?(nv?"✓ Include poster in film and voting":"🚫 Exclude poster from film and voting"):(nv?"✓ Include pitch in film and voting":"🚫 Exclude pitch from film and voting");
+    toast(nv?"Excluded from the film and voting":"Included again","info");
     render();
   }).catch(function(){toast("Saving failed.","error")});
+}
+
+/* ---------- voting (moderator) ---------- */
+function catIdx(){return Math.max(0,Math.min(2,st.vote.cat|0))}
+function putVote(o){
+  o.dur=o.dur||st.vote.dur||45;
+  return api("app_state?on_conflict=key",{method:"POST",prefer:"resolution=merge-duplicates,return=minimal",body:JSON.stringify({key:"voting",value:JSON.stringify(o)})})
+  .then(function(){st.vote=o;st.vsig="";renderVoteCard()});
+}
+function delVotes(){
+  return api("votes?category=in.(poster,pitch,hoekske)",{method:"DELETE",prefer:"return=minimal"});
+}
+function tally(){
+  var out={poster:{},pitch:{},hoekske:{}};
+  st.votes.forEach(function(v){if(out[v.category])out[v.category][v.choice]=(out[v.category][v.choice]||0)+1});
+  return out;
+}
+function groupsFor(id){
+  var t=tally()[id],arr=Object.keys(t).map(function(c){return {code:c,n:t[c]}});
+  arr.sort(function(a,b){return b.n-a.n||a.code.localeCompare(b.code)});
+  var groups=[];
+  arr.forEach(function(x){
+    var g=groups[groups.length-1];
+    if(g&&g.n===x.n)g.codes.push(x.code);else groups.push({n:x.n,codes:[x.code]});
+  });
+  return groups;
+}
+function nameOf(code){var b=getB(code);return b?b.name:code}
+function summaryHTML(){
+  return CATS.map(function(c){
+    var g=groupsFor(c.id).slice(0,3);
+    var txt=g.length?g.map(function(x,i){return ["1st","2nd","3rd"][i]+": "+x.codes.map(nameOf).join(" & ")+" ("+x.n+")"}).join(" · "):"No votes";
+    return '<div class="ib"><div class="lbl">'+esc(c.title)+'</div><div class="v">'+esc(txt)+'</div></div>';
+  }).join("");
+}
+function voteBody(){
+  var v=st.vote,ci=catIdx(),ended=Date.now()>=v.endsAt;
+  var reset='<div style="margin-top:10px"><button class="btn ghost sm" data-act="vreset">Reset voting</button></div>';
+  if(v.phase==="idle"){
+    return '<div class="fsum">Three categories, one at a time: best poster, best pitch and most hoekske af. Each team gives one vote per category and cannot vote for its own battle.</div>'
+      +'<div class="lbl">Time per category</div>'
+      +'<select id="vdur" class="field" style="margin-bottom:12px"><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option></select>'
+      +'<button class="btn" data-act="vstart">🗳 Start voting</button>';
+  }
+  if(v.phase==="done"){
+    return '<div class="tstep" style="font-size:15px;color:#fff">Voting finished</div>'+summaryHTML()
+      +'<button class="btn" data-act="rsopen">📊 Show results presentation</button>'+reset;
+  }
+  var head='<div id="vclock" class="tclock '+(ended?"over":"go")+'">00:00</div>'
+    +'<div class="tstep">'+(ended?"Time's up · ":"")+'Category '+(ci+1)+' of 3 · '+esc(CATS[ci].title)+'</div>'
+    +'<div id="vcnt" class="fsum"></div>';
+  if(!ended){
+    return head+'<div class="btns"><button class="btn ghost sm" data-act="vplus">+15 s</button><button class="btn ghost sm" data-act="vclose">Close now</button></div>'+reset;
+  }
+  return head+'<div class="btns"><button class="btn ghost sm" data-act="vplus">+15 s (reopen)</button><button class="btn sm" data-act="vnext">'+(ci===2?"Finish voting":"Next category →")+'</button></div>'+reset;
+}
+function renderVoteCard(){
+  var v=st.vote,sig=v.phase+"|"+catIdx()+"|"+(v.phase==="open"&&Date.now()>=v.endsAt?1:0)+"|"+(v.phase==="done"?st.votes.length:0);
+  if(sig!==st.vsig){st.vsig=sig;$("vbody").innerHTML=voteBody()}
+  if(v.phase!=="open")return;
+  var cat=CATS[catIdx()];
+  var rem=Math.max(0,v.endsAt-Date.now()),s=Math.ceil(rem/1000);
+  var c=$("vclock");if(c)c.textContent=pad(Math.floor(s/60))+":"+pad(s%60);
+  var voters=st.battles.filter(joined);
+  var done={};st.votes.forEach(function(x){if(x.category===cat.id)done[x.voter]=1});
+  var waiting=voters.filter(function(b){return !done[b.code]}).map(function(b){return b.code});
+  var n=voters.length-waiting.length;
+  var t=$("vcnt");
+  if(t)t.textContent=n+" of "+voters.length+" teams voted"+(waiting.length?" · Waiting for: "+waiting.join(", "):" 🎉");
+}
+function vStart(){
+  var dur=+($("vdur")?$("vdur").value:45)||45;
+  delVotes().catch(function(){}).then(function(){
+    st.votes=[];
+    return putVote({phase:"open",cat:0,endsAt:Date.now()+dur*1000,dur:dur});
+  }).then(function(){toast("Voting started 🗳")}).catch(function(){toast("Could not start voting. Did you run the votes SQL?","error")});
+}
+function vPlus(){
+  var v=st.vote;if(v.phase!=="open")return;
+  putVote({phase:"open",cat:v.cat,endsAt:Math.max(Date.now(),v.endsAt)+15000,dur:v.dur}).then(function(){toast("+15 seconds","info")}).catch(function(){toast("Failed.","error")});
+}
+function vClose(){
+  var v=st.vote;if(v.phase!=="open")return;
+  putVote({phase:"open",cat:v.cat,endsAt:Date.now(),dur:v.dur}).then(function(){toast("Category closed","info")}).catch(function(){toast("Failed.","error")});
+}
+function vNext(){
+  var v=st.vote,ci=catIdx();
+  var o=ci<2?{phase:"open",cat:ci+1,endsAt:Date.now()+(v.dur||45)*1000,dur:v.dur}:{phase:"done",cat:2,endsAt:0,dur:v.dur};
+  putVote(o).then(function(){toast(ci<2?"Next category 🗳":"Voting finished ✓")}).catch(function(){toast("Failed.","error")});
+}
+function vReset(){
+  if(!confirm("Reset voting? All votes will be deleted."))return;
+  delVotes().then(function(){st.votes=[];return putVote({phase:"idle",cat:0,endsAt:0,dur:st.vote.dur||45})})
+  .then(function(){toast("Voting reset","info")}).catch(function(){toast("Failed.","error")});
+}
+
+/* ---------- results presentation ---------- */
+function rsBuild(){
+  var sl=[{t:"intro"}];
+  CATS.forEach(function(c,ci){
+    var g=groupsFor(c.id).slice(0,3);
+    sl.push({t:"cat",ci:ci});
+    if(!g.length){sl.push({t:"none",ci:ci});return}
+    for(var k=g.length-1;k>=0;k--)sl.push({t:"rank",ci:ci,place:k+1,g:g[k]});
+  });
+  sl.push({t:"sum"});sl.push({t:"thanks"});
+  return sl;
+}
+function votesTxt(n){return n+(n===1?" vote":" votes")}
+function rsHtml(s){
+  if(s.t==="intro")return '<div class="scene cs"><div class="kick m">Christmas offsite</div><div class="big pop">And the winners are…</div></div>';
+  if(s.t==="cat"){var c=CATS[s.ci];return '<div class="scene cs"><div class="kick m">Category '+(s.ci+1)+' of 3</div><div class="big pop">'+esc(c.title)+'</div><div class="fsub2">'+esc(c.hint)+'</div></div>'}
+  if(s.t==="none")return '<div class="scene cs"><div class="kick">'+esc(CATS[s.ci].title)+'</div><div class="big">No votes</div><div class="fsub2">Nobody voted in this category.</div></div>';
+  if(s.t==="rank"){
+    var win=s.place===1,tie=s.g.codes.length>1;
+    var ord=["1st","2nd","3rd"][s.place-1];
+    var label=win?(tie?"Shared winners":"Winner"):(ord+" place"+(tie?" (shared)":""));
+    var kick=label+" · "+votesTxt(s.g.n);
+    var kcls=win?"kick m":"kick";
+    if(!tie){
+      var b=getB(s.g.codes[0]);
+      if(!b)return '<div class="scene cs"><div class="'+kcls+'">'+esc(kick)+'</div><div class="big pop">'+esc(s.g.codes[0])+'</div></div>';
+      if(b.poster_url){
+        return '<div class="scene"><img class="bgimg" src="'+esc(b.poster_url)+'" alt=""><div class="pst"><img class="pimg pop" src="'+esc(b.poster_url)+'" alt="">'
+          +'<div class="ptx"><div class="'+kcls+'">'+esc(kick)+'</div><div class="big pop">'+esc(b.name)+'</div>'
+          +(b.icon?'<div class="fsub2" style="color:#6BF0C8">Icon: '+esc(b.icon)+'</div>':"")
+          +'<div class="fsub2">Battle lead: '+esc(b.owner)+'</div></div></div></div>';
+      }
+      return '<div class="scene cs"><div class="'+kcls+'">'+esc(kick)+'</div><div class="big pop" style="font-size:clamp(56px,12vw,180px)">'+esc(b.name)+'</div>'
+        +(b.icon?'<div class="fsub2" style="color:#6BF0C8">Icon: '+esc(b.icon)+'</div>':"")+'<div class="fsub2">Battle lead: '+esc(b.owner)+'</div></div>';
+    }
+    return '<div class="scene cs"><div class="'+kcls+'">'+esc(kick)+'</div><div class="big pop" style="font-size:clamp(44px,8vw,120px)">'+s.g.codes.map(function(c){return esc(nameOf(c))}).join("<br>")+'</div></div>';
+  }
+  if(s.t==="sum"){
+    var rows=CATS.map(function(c){
+      var g=groupsFor(c.id)[0];
+      var txt=g?g.codes.map(nameOf).join(" & "):"–";
+      return '<div class="srow"><span class="kick">'+esc(c.title)+'</span><span class="big" style="font-size:clamp(34px,6vw,90px)">'+esc(txt)+'</span></div>';
+    }).join("");
+    return '<div class="scene cs"><div class="kick m">The winners</div><div class="sumw">'+rows+'</div></div>';
+  }
+  return '<div class="scene cs"><div class="big pop" style="font-size:clamp(56px,12vw,180px)">Thanks,<br><span style="color:#CD0400">vikings!</span></div></div>';
+}
+function rsConfetti(){
+  var st2=$("rstage"),cols=["#CD0400","#FFFFFF","#6BF0C8"];
+  for(var i=0;i<70;i++){
+    var d=document.createElement("div");d.className="cf";
+    d.style.left=Math.random()*100+"%";d.style.background=cols[i%3];
+    d.style.animationDuration=(3+Math.random()*3)+"s";d.style.animationDelay=(Math.random()*2)+"s";
+    st2.appendChild(d);
+  }
+}
+function rsGo(n){
+  if(n<0)n=0;
+  if(n>=R.sl.length)n=R.sl.length-1;
+  R.i=n;
+  var s=R.sl[n];
+  $("rstage").innerHTML=rsHtml(s);
+  if((s.t==="rank"&&s.place===1)||s.t==="sum")rsConfetti();
+}
+function rsOpen(){
+  api("votes?select=category,voter,choice").then(function(rows){st.votes=rows||[]}).catch(function(){}).then(function(){
+    R.sl=rsBuild();
+    $("rs").classList.add("on");
+    var el=$("rs"),f=el.requestFullscreen||el.webkitRequestFullscreen;
+    if(f&&!document.fullscreenElement){try{var r=f.call(el);if(r&&r.catch)r.catch(function(){})}catch(e){}}
+    rsGo(0);rsCtl();
+  });
+}
+function rsClose(){
+  $("rstage").innerHTML="";$("rs").classList.remove("on");
+  if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();
+}
+function rsFs(){
+  var el=$("rs");
+  if(document.fullscreenElement){document.exitFullscreen()}
+  else{var f=el.requestFullscreen||el.webkitRequestFullscreen;if(f)f.call(el)}
+}
+function rsCtl(){
+  $("rs").classList.add("ctl");clearTimeout(R.ctlT);
+  R.ctlT=setTimeout(function(){$("rs").classList.remove("ctl")},3000);
 }
 
 /* ---------- film: setup ---------- */
@@ -548,7 +779,11 @@ function fCtl(){
 
 /* ---------- events ---------- */
 document.addEventListener("click",function(e){
-  var el=e.target.closest("[data-act]");if(!el)return;
+  var el=e.target.closest("[data-act]");
+  if(!el){
+    if($("rs").classList.contains("on")&&e.target.closest("#rs")){rsGo(R.i+1);rsCtl()}
+    return;
+  }
   var a=el.getAttribute("data-act");
   if(a==="login")login();
   else if(a==="logout")logout();
@@ -568,6 +803,16 @@ document.addEventListener("click",function(e){
   else if(a==="fpause")fPause();
   else if(a==="ffs")fFs();
   else if(a==="fstop")fStop();
+  else if(a==="vstart")vStart();
+  else if(a==="vplus")vPlus();
+  else if(a==="vclose")vClose();
+  else if(a==="vnext")vNext();
+  else if(a==="vreset")vReset();
+  else if(a==="rsopen")rsOpen();
+  else if(a==="rnext"){rsGo(R.i+1);rsCtl()}
+  else if(a==="rprev"){rsGo(R.i-1);rsCtl()}
+  else if(a==="rfs")rsFs();
+  else if(a==="rclose")rsClose();
 });
 $("ov").addEventListener("click",function(e){if(e.target===this)closeB()});
 $("fm").addEventListener("click",function(e){if(e.target===this)this.classList.remove("open")});
@@ -575,7 +820,16 @@ $("fm").addEventListener("click",function(e){if(e.target===this)this.classList.r
 $("code").addEventListener("keydown",function(e){if(e.key==="Enter")login()});
 $("pl").addEventListener("mousemove",fCtl);
 $("pl").addEventListener("touchstart",fCtl);
+$("rs").addEventListener("mousemove",rsCtl);
 document.addEventListener("keydown",function(e){
+  if($("rs").classList.contains("on")){
+    rsCtl();
+    if(e.key===" "||e.key==="ArrowRight"||e.key==="Enter"){e.preventDefault();rsGo(R.i+1)}
+    else if(e.key==="ArrowLeft")rsGo(R.i-1);
+    else if(e.key==="f"||e.key==="F")rsFs();
+    else if(e.key==="Escape"&&!document.fullscreenElement)rsClose();
+    return;
+  }
   if(!$("pl").classList.contains("on"))return;
   fCtl();
   if(e.key===" "){e.preventDefault();fPause()}
@@ -584,7 +838,7 @@ document.addEventListener("keydown",function(e){
   else if(e.key==="f"||e.key==="F")fFs();
   else if(e.key==="Escape"&&!document.fullscreenElement)fStop();
 });
-setInterval(tickTimer,1000);
+setInterval(function(){tickTimer();renderVoteCard()},1000);
 
 try{if(localStorage.getItem(LS)==="1")start()}catch(e){}
 })();
