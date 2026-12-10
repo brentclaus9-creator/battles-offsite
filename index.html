@@ -39,6 +39,7 @@ textarea.field{resize:none}
 .hero{margin:26px 0 22px}
 .hero .title{font-size:52px;margin:8px 0 10px}
 .hero p{font-size:14px;color:var(--muted);line-height:1.6}
+.vbanner{display:none;background:rgba(205,4,0,.12);border:1px solid var(--red);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.5;margin-bottom:16px}
 
 /* program */
 .plan{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
@@ -100,6 +101,37 @@ textarea.field{resize:none}
 .tip{background:#000;border-left:3px solid var(--mint);border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.55;color:var(--muted);margin-bottom:12px}
 .tip b{color:#fff}
 
+/* voting */
+.vh{margin:22px 0 10px}
+.vh .title{font-size:46px;margin:6px 0 8px}
+.vhint{font-size:13.5px;color:var(--muted);line-height:1.55}
+.vclock{margin:14px 0 6px}
+.vc{font-family:var(--head);font-size:58px;line-height:1;color:var(--mint)}
+.vc.over{color:var(--red)}
+.vbar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:8px}
+.vbar i{display:block;height:100%;width:100%;background:var(--mint);transition:width 1s linear}
+.vstatus{font-size:13px;color:var(--muted);line-height:1.55;margin:12px 0 16px;min-height:20px}
+.vstatus b{color:var(--mint)}
+.vopts.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vopts.list{display:flex;flex-direction:column;gap:8px}
+.opt{position:relative;background:var(--card);border:2px solid var(--line);border-radius:14px;cursor:pointer;overflow:hidden}
+.opt.sel{border-color:var(--mint)}
+.pcard .iw{position:relative;aspect-ratio:2/3;background:#000;display:flex;align-items:center;justify-content:center}
+.pcard img{width:100%;height:100%;object-fit:contain;display:block}
+.pcard .zoom{position:absolute;right:6px;top:6px;background:rgba(0,0,0,.72);border:1px solid var(--line);border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.pcard .ptx2{padding:8px 10px 10px}
+.pcard .ptx2 b{display:block;font-family:var(--head);font-size:21px;text-transform:uppercase;font-weight:400;line-height:1.1}
+.pcard .ptx2 span{font-size:11.5px;color:var(--muted);display:block;margin-top:2px}
+.badge{position:absolute;left:6px;top:6px;background:var(--mint);color:#000;font-size:10px;font-weight:700;border-radius:12px;padding:2px 8px;display:none}
+.opt.sel .badge{display:block}
+.lrow{display:flex;gap:12px;align-items:center;padding:10px 12px}
+.lth{width:54px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:#000;flex-shrink:0}
+.lph{display:flex;align-items:center;justify-content:center;font-size:22px}
+.ltx{flex:1;min-width:0}
+.ltx .title{font-size:25px}
+.tick{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:14px;color:transparent;flex-shrink:0}
+.opt.sel .tick{border-color:var(--mint);background:var(--mint);color:#000}
+
 /* sheets */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;z-index:50}
 .overlay.open{display:flex}
@@ -134,6 +166,7 @@ textarea.field{resize:none}
       <div class="title">Binge-worthy<br>battles</div>
       <p>If your battle were a binge-worthy icon, who would it be? Pick your battle, turn it into a series poster and pitch it in a short film.</p>
     </div>
+    <div id="vbanner" class="vbanner">🗳 Voting is open. Pick your battle below to take part.</div>
     <div class="lbl">Choose your battle</div>
     <div id="blist" class="blist"><div class="empty">Loading…</div></div>
   </div>
@@ -188,6 +221,24 @@ textarea.field{resize:none}
   </div>
 </section>
 
+<!-- Voting screen -->
+<section id="s-vote" class="screen">
+  <div class="pad">
+    <div class="bar-top">
+      <div class="logo">Mobile<i>·</i>Vikings</div>
+      <span id="v-step" class="chip2">Category 1 of 3</span>
+    </div>
+    <div class="vh">
+      <div class="kick">Voting</div>
+      <div id="v-title" class="title">Best poster</div>
+      <div id="v-hint" class="vhint"></div>
+    </div>
+    <div id="v-clockwrap" class="vclock"><div id="v-clock" class="vc">00:00</div><div class="vbar"><i id="v-bar"></i></div></div>
+    <div id="v-status" class="vstatus"></div>
+    <div id="v-opts" class="vopts list"></div>
+  </div>
+</section>
+
 <!-- Program sheet -->
 <div id="pg" class="overlay">
   <div class="sheet">
@@ -209,6 +260,11 @@ textarea.field{resize:none}
     <div class="btns"><button class="btn ghost" data-act="cfno">Back</button><button class="btn big" data-act="cfgo">Yes, this is our battle →</button></div>
   </div>
 </div>
+
+<!-- Poster lightbox -->
+<div id="lb" class="overlay" style="z-index:80;align-items:center;justify-content:center;padding:12px">
+  <img id="lb-img" alt="" style="max-width:96vw;max-height:92vh;object-fit:contain;border-radius:8px">
+</div>
 </div>
 
 <script>
@@ -227,9 +283,15 @@ var PROG=[
 {t:"15' – 25'",n:"Make the poster",d:"AI image tool: your icon, the battle and a tagline.",a:15,b:25},
 {t:"25' – 30'",n:"Shoot & share",d:"Film your pitch and upload the poster and film here.",a:25,b:30}
 ];
+var CATS=[
+{id:"poster",title:"Best poster",hint:"Which poster would you binge-watch first? You can't vote for your own battle."},
+{id:"pitch",title:"Best pitch",hint:"Which pitch convinced you the most? You can't vote for your own battle."},
+{id:"hoekske",title:"Most hoekske af",hint:"Which battle is the most off-the-wall, the wildest of them all? You can't vote for your own battle."}
+];
 var LABEL={p:"Submit poster →",v:"Submit pitch →"};
 
-var st={battles:[],start:null,code:"",pick:"",entered:false,loaded:false,shown:{p:"",v:""},up:{p:{f:null,busy:false},v:{f:null,busy:false}},last:""};
+var st={battles:[],start:null,code:"",pick:"",entered:false,loaded:false,shown:{p:"",v:""},up:{p:{f:null,busy:false},v:{f:null,busy:false}},last:"",
+  vote:{phase:"idle",cat:0,endsAt:0,dur:45},myVotes:{},inVote:false,vsig:"",vopen:null};
 var $=function(id){return document.getElementById(id)};
 var enc=encodeURIComponent;
 
@@ -299,16 +361,36 @@ function clearSess(){try{localStorage.removeItem(LS)}catch(e){}}
 /* ---------- data ---------- */
 function getB(code){for(var i=0;i<st.battles.length;i++)if(st.battles[i].code===code)return st.battles[i];return null}
 function cur(){return getB(st.code)}
+function parseVote(raw){
+  try{var o=JSON.parse(raw);if(o&&o.phase)return o}catch(e){}
+  return {phase:"idle",cat:0,endsAt:0,dur:45};
+}
+function voteActive(){return st.vote.phase==="open"||st.vote.phase==="done"}
 function load(){
   return Promise.all([api("battles?select=*&order=nr.asc"),api("app_state?select=key,value")]).then(function(r){
     st.battles=r[0]||[];
-    var n=NaN;(r[1]||[]).forEach(function(x){if(x.key==="breakout_start")n=parseInt(x.value,10)});
+    var n=NaN,vs="";
+    (r[1]||[]).forEach(function(x){
+      if(x.key==="breakout_start")n=parseInt(x.value,10);
+      if(x.key==="voting")vs=x.value||"";
+    });
     st.start=isNaN(n)?null:n;
+    st.vote=parseVote(vs);
     st.loaded=true;
     renderList();if(st.entered)renderWork();tickPlan();
+    if(voteActive()&&st.code){
+      return api("votes?voter=eq."+enc(st.code)+"&select=category,choice").then(function(rows){
+        st.myVotes={};(rows||[]).forEach(function(x){st.myVotes[x.category]=x.choice});
+        syncVote();
+      });
+    }
+    syncVote();
   }).catch(function(){
     if(!st.loaded)$("blist").innerHTML='<div class="empty">Loading failed. Check your connection and refresh the page.</div>';
   });
+}
+function loop(){
+  load().then(function(){setTimeout(loop,voteActive()?2500:8000)});
 }
 
 /* ---------- program ---------- */
@@ -369,6 +451,7 @@ function join(){
   st.code=code;saveSess();closeConfirm();
   api("battles?code=eq."+enc(code)+"&joined_at=is.null",{method:"PATCH",prefer:"return=minimal",body:JSON.stringify({joined_at:new Date().toISOString()})}).catch(function(){});
   enterWork();
+  load();
 }
 
 /* ---------- work screen ---------- */
@@ -485,6 +568,103 @@ function send(k){
   });
 }
 
+/* ---------- voting ---------- */
+function voteOpen(){return st.vote.phase==="open"&&Date.now()<st.vote.endsAt}
+function catIndex(){return Math.max(0,Math.min(2,st.vote.cat|0))}
+function eligible(id){
+  return st.battles.filter(function(b){
+    if(b.code===st.code)return false;
+    var p=b.poster_url&&!b.hide_poster,v=b.pitch_url&&!b.hide_pitch;
+    return id==="poster"?p:(id==="pitch"?v:(p||v));
+  });
+}
+function optsHTML(cat,opts,mine){
+  var grid=cat.id==="poster";
+  $("v-opts").className="vopts "+(grid?"grid":"list");
+  return opts.map(function(b){
+    var sel=b.code===mine,img=b.poster_url?esc(b.poster_url):"";
+    if(grid){
+      return '<div class="opt pcard'+(sel?" sel":"")+'" data-act="vote" data-code="'+esc(b.code)+'" role="button">'
+        +'<div class="iw">'+(img?'<img src="'+img+'" alt="" loading="lazy"><div class="zoom" data-act="zoom" data-url="'+img+'">🔍</div>':'<span style="font-size:28px">🖼️</span>')+'<span class="badge">✓ Your vote</span></div>'
+        +'<div class="ptx2"><b>'+esc(b.name)+'</b><span>'+esc(b.icon||b.code)+'</span></div></div>';
+    }
+    return '<div class="opt lrow'+(sel?" sel":"")+'" data-act="vote" data-code="'+esc(b.code)+'" role="button">'
+      +(img?'<img class="lth" src="'+img+'" alt="" loading="lazy">':'<div class="lth lph">🎬</div>')
+      +'<div class="ltx"><div class="code">'+esc(b.code)+'</div><div class="title">'+esc(b.name)+'</div><div class="own">'+(b.icon?'Icon: '+esc(b.icon):'Battle lead: '+esc(b.owner))+'</div></div>'
+      +'<div class="tick">✓</div></div>';
+  }).join("");
+}
+function statusHTML(open,mine,ci,count){
+  var mb=mine?getB(mine):null,nm=mb?esc(mb.code+" · "+mb.name):"";
+  if(!count)return "Nothing to vote on in this category.";
+  if(open&&mine)return '✓ Your team voted for <b>'+nm+'</b>. Tap another one to change your vote until time runs out.';
+  if(open)return "Tap one to cast your team's vote. You can't vote for your own battle.";
+  var next=ci===2?"Waiting for the results…":"Waiting for the next category…";
+  if(mine)return "Time's up. Your team voted for <b>"+nm+"</b>. "+next;
+  return "Time's up. Your team didn't vote in this category. "+next;
+}
+function renderVote(){
+  var v=st.vote;
+  if(v.phase==="done"){
+    $("v-step").textContent="Done";
+    $("v-title").textContent="Thanks for voting!";
+    $("v-hint").textContent="All votes are in. Watch the big screen for the results.";
+    $("v-clockwrap").style.display="none";
+    $("v-status").innerHTML="";$("v-opts").innerHTML="";
+    st.vsig="done";
+    return;
+  }
+  var ci=catIndex(),cat=CATS[ci],open=voteOpen(),mine=st.myVotes[cat.id]||"";
+  var opts=eligible(cat.id);
+  var sig=ci+"|"+(open?1:0)+"|"+mine+"|"+opts.map(function(b){return b.code+(b.poster_url||"")}).join(",");
+  $("v-clockwrap").style.display="block";
+  $("v-step").textContent="Category "+(ci+1)+" of 3";
+  $("v-title").textContent=cat.title;
+  $("v-hint").textContent=cat.hint;
+  st.vopen=open;
+  if(sig!==st.vsig){
+    st.vsig=sig;
+    $("v-status").innerHTML=statusHTML(open,mine,ci,opts.length);
+    $("v-opts").innerHTML=optsHTML(cat,opts,mine);
+  }
+  tickVote();
+}
+function tickVote(){
+  if(!st.inVote||st.vote.phase!=="open")return;
+  var rem=Math.max(0,st.vote.endsAt-Date.now());
+  var s=Math.ceil(rem/1000);
+  $("v-clock").textContent=pad(Math.floor(s/60))+":"+pad(s%60);
+  $("v-clock").className="vc"+(rem===0?" over":"");
+  var tot=Math.max(1000,(st.vote.dur||45)*1000);
+  $("v-bar").style.width=Math.min(100,rem/tot*100)+"%";
+  var open=rem>0;
+  if(open!==st.vopen){st.vopen=open;renderVote()}
+}
+function syncVote(){
+  var act=voteActive();
+  $("vbanner").style.display=(act&&!st.code)?"block":"none";
+  if(act&&st.code){
+    if(!st.inVote){st.inVote=true;st.vsig="";show("s-vote")}
+    renderVote();
+  }else if(st.inVote){
+    st.inVote=false;st.vsig="";
+    show(st.entered?"s-work":"s-list");
+  }
+}
+function castVote(code){
+  var cat=CATS[catIndex()];
+  if(!st.code||code===st.code)return;
+  if(!voteOpen()){toast("Voting is closed for this category.","error");renderVote();return}
+  var prev=st.myVotes[cat.id];
+  st.myVotes[cat.id]=code;renderVote();
+  api("votes?on_conflict=category,voter",{method:"POST",prefer:"resolution=merge-duplicates,return=minimal",body:JSON.stringify({category:cat.id,voter:st.code,choice:code})})
+  .then(function(){var b=getB(code);toast("Vote saved ✓ "+(b?b.name:""))})
+  .catch(function(){
+    if(prev)st.myVotes[cat.id]=prev;else delete st.myVotes[cat.id];
+    renderVote();toast("Voting failed. Please try again.","error");
+  });
+}
+
 /* ---------- events ---------- */
 document.addEventListener("click",function(e){
   var el=e.target.closest("[data-act]");if(!el)return;
@@ -497,15 +677,18 @@ document.addEventListener("click",function(e){
   else if(a==="saveicon")saveIcon();
   else if(a==="send")send(el.getAttribute("data-k"));
   else if(a==="again")clearFile(el.getAttribute("data-k"));
+  else if(a==="vote")castVote(el.getAttribute("data-code"));
+  else if(a==="zoom"){$("lb-img").src=el.getAttribute("data-url");$("lb").classList.add("open")}
   else if(a==="swap"){
     if(st.up.p.busy||st.up.v.busy){toast("Please wait until the upload has finished.","error");return}
     if(confirm("Switch battle? You will go back to the overview.")){
-      clearSess();st.code="";st.entered=false;show("s-list");
+      clearSess();st.code="";st.entered=false;st.myVotes={};show("s-list");
     }
   }
 });
 $("cf").addEventListener("click",function(e){if(e.target===this)closeConfirm()});
 $("pg").addEventListener("click",function(e){if(e.target===this)this.classList.remove("open")});
+$("lb").addEventListener("click",function(){this.classList.remove("open")});
 $("p-file").addEventListener("change",function(e){onFile("p",e)});
 $("v-file").addEventListener("change",function(e){onFile("v",e)});
 window.addEventListener("beforeunload",function(e){
@@ -519,12 +702,13 @@ if(!READY){
 }else{
   load().then(function(){
     var s=loadSess();
-    if(s&&s.code&&getB(s.code)){st.code=s.code;enterWork()}
+    if(s&&s.code&&getB(s.code)){st.code=s.code;enterWork();syncVote()}
     else if(s&&s.code){clearSess()}
+    setTimeout(loop,voteActive()?2500:8000);
   });
-  setInterval(load,8000);
 }
 setInterval(tickPlan,1000);
+setInterval(tickVote,1000);
 })();
 </script>
 </body>
